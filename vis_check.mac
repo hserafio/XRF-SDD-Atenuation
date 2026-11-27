@@ -1,0 +1,58 @@
+# ======================================================================
+#  Geometry check.  Use in interactive mode AFTER /run/initialize:
+#     ./exe            (choose geometry 5)   then   /control/execute vis_check.mac
+#  Expected picture (top view, as in the photo): plate = vertical line at x=0 (edge-on),
+#  Ni layer (yellow) on its x<0 face, SDD at (-12,5), tube (red) at (-46,-19):
+#  both on the x<0 side, 45 deg apart, meeting at the origin (surface of the sample).
+# ======================================================================
+/target/side 20 mm
+/target/tilt 22.5 deg
+/xrf/sample/bottomMaterial  G4_Pb
+/xrf/sample/bottomThickness 1 mm
+/xrf/sample/topMaterial     G4_Ni
+/xrf/sample/topThickness    100 um
+
+/xrf/source/spectrumFile    data/miniX_Ag_50kV.dat
+/xrf/source/distance        50 mm
+/xrf/source/angleToDetector 45 deg
+/xrf/source/spotSize        1.3 mm
+/xrf/source/print
+
+/vis/open OGL 900x900
+/vis/viewer/set/autoRefresh false
+/vis/drawVolume
+/vis/viewer/set/style wireframe
+/vis/viewer/set/auxiliaryEdge true
+/vis/viewer/set/viewpointVector 0 0 1        # look down -Z: XY plane, everything is in z=0
+/vis/viewer/set/upVector 0 1 0
+
+# axes: X red, Y green, Z blue (20 mm)
+/vis/scene/add/axes 0 0 0 20 mm
+
+# beam: tube -> focal point (red)
+/vis/set/colour red
+/vis/scene/add/arrow -46.194 -19.134 0  0 0 0 mm
+# SDD viewing axis: sensor centre -> focal point (blue)
+/vis/set/colour blue
+/vis/scene/add/arrow -12.010 4.975 0  0 0 0 mm
+
+# labels
+/vis/set/textColour red
+/vis/scene/add/text -46.194 -19.134 0 mm 14 0 10 TUBE (50 mm, 45 deg)
+/vis/set/textColour blue
+/vis/scene/add/text -12.010 4.975 0 mm 14 -60 20 SDD
+/vis/set/textColour green
+/vis/scene/add/text 0 0 0 mm 14 0 -20 SAMPLE
+/vis/scene/add/scale 10 mm
+
+# tracks from a few events
+/vis/scene/add/trajectories smooth
+/vis/scene/endOfEventAction accumulate 50
+/vis/viewer/set/autoRefresh true
+/vis/viewer/flush
+/run/beamOn 20
+
+# --- Other views to inspect:  perspective + tilt to see the plate is flat ---
+# /vis/viewer/set/viewpointVector 1 -1 1
+# /vis/viewer/set/viewpointVector 0 0 1     # top view = photo view
+# /vis/viewer/zoomTo 3

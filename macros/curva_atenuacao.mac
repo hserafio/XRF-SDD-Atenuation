@@ -1,0 +1,116 @@
+# ======================================================================
+#  ATTENUATION CURVE  substrate(alpha/beta) x top-layer thickness
+#  Method: Pessanha et al., Spectrochim. Acta B 156 (2019) 1-6
+#
+#  Run (from a directory that contains macros/; data/ may be here or in ../):
+#     ./XrayFluo macros/curva_atenuacao.mac 5          (5 = SDD geometry)
+#  Then:
+#     python3 scripts/analisar_atenuacao.py output/Ni_sobre_Pb
+#
+#  Output: one spectrum per thickness in {OUTDIR}/{PREFIX}_d<thickness in nm>nm.txt
+#          (+ the matching .root). Example: espectro_d2500nm.txt = 2.5 um.
+#          The name uses integer nm because Geant4 would read "d2.5um" as an
+#          extension.
+# ======================================================================
+
+# ------------------------- CONFIGURATION (edit here) ------------------
+# TWO-LAYER SAMPLE: change only the three aliases below (TOP_MAT, BOT_MAT,
+# BOT_T_UM) and OUTDIR. The top-layer thickness is scanned further down.
+#
+# Accepted materials: any Geant4 NIST material (G4_<symbol> for pure
+# elements, e.g. G4_Au, or compounds, e.g. G4_CALCIUM_CARBONATE) and the
+# materials defined in the code: LeadWhite (2PbCO3.Pb(OH)2) and
+# CuFe_99.48_0.52. A wrong name prints "Error: Material ... not found!"
+# and the previous material is kept.
+#
+# Ready-made combinations (uncomment one line, comment out the active one):
+#   Ni on Pb (default)     TOP_MAT G4_Ni   BOT_MAT G4_Pb            BOT_T_UM 1000
+#   Au on Pb               TOP_MAT G4_Au   BOT_MAT G4_Pb            BOT_T_UM 1000
+#   Ni on lead white       TOP_MAT G4_Ni   BOT_MAT LeadWhite        BOT_T_UM 1000
+#   Ni on Cu               TOP_MAT G4_Ni   BOT_MAT G4_Cu            BOT_T_UM 1000
+#   Ni on Cu-Fe alloy      TOP_MAT G4_Ni   BOT_MAT CuFe_99.48_0.52  BOT_T_UM 500
+#
+# Top layer = the layer whose thickness is to be measured
+/control/alias TOP_MAT   G4_Ni
+#/control/alias TOP_MAT   G4_Au
+# Bottom layer = "infinitely thick" substrate that emits the measured lines
+/control/alias BOT_MAT   G4_Pb
+#/control/alias BOT_MAT   LeadWhite
+#/control/alias BOT_MAT   G4_Cu
+#/control/alias BOT_MAT   CuFe_99.48_0.52
+# Substrate thickness in um (>= 300 um of Pb is already "infinite" for XRF)
+/control/alias BOT_T_UM  1000
+
+# Mini-X Ag tube spectrum at 30 kV (maximum voltage of the bench setup):
+# model fitted to the Amptek curve (50 kV) and extrapolated to 30 kV.
+# For another voltage:
+#   python3 scripts/calibrar_espectro_miniX_Ag.py --kvp 25   -> data/miniX_Ag_25kV.dat
+# The file is searched in the working directory, $XRF_DIR/, ../ and ../../
+/control/alias SPECTRUM  data/miniX_Ag_30kV.dat
+
+# Output (change it together with the materials, or the previous scan is
+# overwritten)
+/control/alias OUTDIR    output/Ni_sobre_Pb
+/control/alias PREFIX    espectro
+
+# Number of primary photons per thickness (per block).
+# With Ni, the Pb L statistics drop as ~exp(-0.2 d[um]): above ~40 um
+# almost nothing gets through (see the analysis README).
+/control/alias NEV_FINE   6000000
+/control/alias NEV_MEDIUM 6000000
+/control/alias NEV_COARSE 6000000
+# ----------------------------------------------------------------------
+
+/control/verbose 2
+/run/verbose 1
+/control/shell mkdir -p {OUTDIR}
+
+# Physics (XrayFluoPhysicsList already enables fluo/Auger/PIXE; repeated
+# here for clarity)
+/process/em/fluo true
+/process/em/auger true
+/process/em/augerCascade true
+/process/em/pixe true
+/process/em/deexcitationIgnoreCut true
+
+/run/initialize
+
+# ---------------- V geometry (detector geometry unchanged) -------------
+# Fixed SDD looking at the focal point (origin). Tube at 45 deg from the
+# SDD axis. tilt 22.5 deg puts the sample normal on the bisector, so that
+# incidence and take-off are both 22.5 deg from the normal (use 0 deg to
+# make the SDD look along the normal).
+/target/tilt 22.5 deg
+/target/side 20 mm
+
+# ---------------- Two-layer sample ------------------------------------
+/xrf/sample/bottomMaterial  {BOT_MAT}
+/xrf/sample/bottomThickness {BOT_T_UM} um
+/xrf/sample/topMaterial     {TOP_MAT}
+/xrf/sample/topThickness    0 um
+
+# ---------------- Source: Mini-X Ag, cone beam ------------------------
+/xrf/source/spectrumFile    {SPECTRUM}
+/xrf/source/distance        50 mm
+/xrf/source/angleToDetector 45 deg
+/xrf/source/spotSize        1.3 mm
+/xrf/source/print
+
+/run/printProgress 1000000
+
+# ---------------- Thickness scan (0 to 100 um) ------------------------
+# Values in nm. More points where the curve carries information (0-10 um).
+# Fine block: 0 - 10 um
+/control/alias NEV {NEV_FINE}
+/control/foreach macros/ponto_espessura.mac D_NM "0 500 1000 1500 2000 2500 3000 3500 4000 5000 6000 7000 8000 9000 10000"
+
+# Medium block: 12 - 30 um (the substrate signal has already dropped 10-400x)
+/control/alias NEV {NEV_MEDIUM}
+/control/foreach macros/ponto_espessura.mac D_NM "12000 14000 16000 18000 20000 25000 30000"
+
+# Coarse block: 40 - 100 um (substrate lines almost fully absorbed; these
+# points show the detection limit and the saturated top-layer signal)
+/control/alias NEV {NEV_COARSE}
+/control/foreach macros/ponto_espessura.mac D_NM "40000 50000 60000 70000 80000 90000 100000"
+
+/control/echo "Scan finished. Spectra in {OUTDIR}/"

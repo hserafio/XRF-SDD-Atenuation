@@ -1,0 +1,8 @@
+# One point of the scan (called by /control/foreach in curva_atenuacao.mac)
+#   {D_NM}             top-layer thickness in nm (set by the foreach)
+#   {NEV}              number of primary photons
+#   {OUTDIR}, {PREFIX} set in the calling macro
+/xrf/sample/topThickness {D_NM} nm
+/analysis/setFileName {OUTDIR}/{PREFIX}_d{D_NM}nm.root
+/control/echo "=== top layer: {D_NM} nm  |  {NEV} photons  ->  {OUTDIR}/{PREFIX}_d{D_NM}nm.txt ==="
+/run/beamOn {NEV}

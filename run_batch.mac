@@ -1,0 +1,36 @@
+# ======================================================================
+#  Single XRF run, geometry of the bench photo: tube and SDD on the SAME
+#  side of the plate, both aimed at one point of the surface (V geometry,
+#  45 deg).
+#   SDD centre (-12.010, 4.975, 0) mm, looking along d = (0.92388,-0.38268,0)
+#   tube: 45 deg from the SDD axis, 50 mm from the focal point
+#         -> (-46.19, -19.13, 0) mm
+#   /target/tilt 22.5 deg -> plate normal = (-1,0,0), bisector of the V
+#  For the full attenuation curve use macros/curva_atenuacao.mac
+# ======================================================================
+/process/em/fluo true
+/process/em/auger true
+/process/em/augerCascade true
+/process/em/pixe true
+/process/em/deexcitationIgnoreCut true
+
+/run/initialize
+
+# ---------------- Sample (change materials and thicknesses here) ------
+/target/side 20 mm
+/target/tilt 22.5 deg
+/xrf/sample/bottomMaterial  G4_Pb
+/xrf/sample/bottomThickness 1 mm
+/xrf/sample/topMaterial     G4_Ni
+/xrf/sample/topThickness    2.5 um
+
+# ---------------- Source: Mini-X Ag 50 kV, cone beam ------------------
+/xrf/source/spectrumFile    data/miniX_Ag_50kV.dat
+/xrf/source/distance        50 mm
+/xrf/source/angleToDetector 45 deg
+/xrf/source/spotSize        1.3 mm
+/xrf/source/print
+
+/analysis/setFileName SDD_Ni2.5um_sobre_Pb.root
+/run/printProgress 1000000
+/run/beamOn 50000000

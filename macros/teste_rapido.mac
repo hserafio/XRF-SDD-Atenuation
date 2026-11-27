@@ -1,0 +1,28 @@
+# ======================================================================
+#  Quick test of the whole chain (a few minutes): 3 thicknesses, 1e6
+#  photons each.
+#     ./XrayFluo macros/teste_rapido.mac 5
+#     python3 scripts/analisar_atenuacao.py output/teste
+#  Run it before the full scan to check that everything works.
+# ======================================================================
+/control/alias OUTDIR  output/teste
+/control/alias PREFIX  espectro
+/control/alias NEV     1000000
+/control/shell mkdir -p {OUTDIR}
+
+/run/initialize
+
+/target/tilt 22.5 deg
+# Sample: change the materials here (same names as in curva_atenuacao.mac)
+/xrf/sample/bottomMaterial  G4_Pb
+/xrf/sample/bottomThickness 1000 um
+/xrf/sample/topMaterial     G4_Ni
+
+/xrf/source/spectrumFile    data/miniX_Ag_30kV.dat
+/xrf/source/distance        50 mm
+/xrf/source/angleToDetector 45 deg
+/xrf/source/spotSize        1.3 mm
+/xrf/source/print
+
+/run/printProgress 200000
+/control/foreach macros/ponto_espessura.mac D_NM "0 1500 2500"
