@@ -5,9 +5,7 @@ artificial (IA) generativa foram usadas neste projeto. Ele acompanha o código
 para que qualquer pessoa possa saber quais partes tiveram participação de IA,
 como essas partes foram verificadas e o que ainda precisa ser validado.
 
-O trabalho será apresentado no Instituto de Física da USP (IFUSP), que adota
-práticas de Ciência Aberta. Por isso, código, dados de entrada, macros e
-scripts de análise são públicos neste repositório, e esta declaração faz parte
+Código, dados de entrada, macros e scripts de análise são públicos neste repositório, e esta declaração faz parte
 deles.
 
 ## 1. Resumo
@@ -35,20 +33,6 @@ Informado pelo autor:
 | Análise da atenuação | `scripts/analisar_atenuacao.py` | Convolução com a resposta do detector (Eq. 2), áreas líquidas, ajuste exponencial (Eq. 1), inversão para espessura medida, gráficos |
 | Fonte do tubo | `src/SDDTubeSource.cc`, `include/SDDTubeSource.hh` | Classe da fonte Mini-X: feixe cônico, leitura e amostragem do espectro tabelado, comandos `/xrf/source/` |
 
-**A confirmar pelo autor.** Os pacotes entregues nessas sessões
-(`xrf_curva_atenuacao*.zip`) também continham os arquivos abaixo. Marque
-quais tiveram participação de IA e apague o que não se aplica:
-
-- [ ] `src/SDDDetectorConstruction.cc`, `include/SDDDetectorConstruction.hh` — amostra de duas camadas, comandos `/xrf/sample/` e `/target/`
-- [ ] `src/SDDPrimaryGeneratorAction.cc`, `include/SDDPrimaryGeneratorAction.hh` — troca do GPS pelo `SDDTubeSource`
-- [ ] `src/SDDRunAction.cc`, `include/SDDRunAction.hh` — gravação do espectro cru em texto
-- [ ] `src/SDDHistoManager.cc`, `src/SDDdigitize.cc` — histograma h1.4 (espectro sem alargamento)
-- [ ] `src/SDDActionInitialization.cc`, `include/SDDActionInitialization.hh`
-- [ ] `scripts/calibrar_espectro_miniX_Ag.py` — modelo e calibração do espectro do tubo
-- [ ] `scripts/xrf_tabelas.py` — tabelas de coeficientes de atenuação
-- [ ] `data/amptek_miniX_Ag_50kV_digitalizado.csv`, `data/miniX_Ag_*.dat` — digitalização da curva da Amptek e espectros gerados
-- [ ] `README_curva_atenuacao.md` (versão original), `run_batch.mac`, `vis_check.mac`
-
 Modelo(s) e datas dessas sessões: _[preencher]_.
 
 ### 2.2 Sessão de organização do repositório (Claude Code, 26/11/2026)
@@ -67,49 +51,7 @@ Modelo: Claude Opus 5.5 (`claude-opus-5-5`), no Claude Code.
 O histórico do git registra cada mudança. Commits com participação de IA
 levam a linha `Co-Authored-By` correspondente.
 
-## 3. Verificação feita
-
-O que foi conferido durante a sessão de organização:
-
-- **Compilação:** o projeto compila do zero com Geant4 11.4.2, sem erros nem
-  avisos.
-- **Execução:** a geometria 5 roda e grava espectros; a troca de materiais
-  pelos macros foi testada (Au sobre LeadWhite, Ni sobre Cu, Au sobre Pb).
-- **Análise:**
-  - Ni sobre Pb, varredura completa do autor: B ajustado = 0.082 ± 0.004 µm⁻¹,
-    contra 0.067 µm⁻¹ do cálculo teórico (razão 1.22), R² = 0.984.
-  - Au sobre Pb e Ni sobre Cu, testes curtos: B < 0, o comportamento esperado
-    quando a linha β é mais absorvida pela camada (Fig. 5 do artigo). Esses
-    testes têm pouca estatística e servem só para checar o código.
-- **Calibração do tubo:** depois da reescrita do script, as tabelas
-  `data/miniX_Ag_*.dat` regeneradas têm valores numéricos idênticos aos
-  anteriores.
-
-## 4. Pontos que ainda exigem validação independente
-
-Código gerado por IA pode estar sintaticamente correto e conter erros de física
-ou valores numéricos imprecisos. Antes de usar os resultados em publicação:
-
-1. **Constantes físicas.** As energias das linhas de raios X (`LINES` em
-   `scripts/analisar_atenuacao.py`) e os coeficientes de atenuação
-   (`scripts/xrf_tabelas.py`) devem ser conferidos contra fontes primárias,
-   por exemplo o NIST XCOM e as tabelas de energias de raios X do NIST ou do
-   X-ray Data Booklet. Valores escritos por um modelo de linguagem não contam
-   como fonte.
-2. **Diferença entre ajuste e teoria.** No caso Ni sobre Pb, o B simulado é
-   22 % maior que o teórico. A causa (geometria do feixe cônico, ângulo de
-   saída efetivo, fundo sob as linhas ou outra) ainda não foi investigada.
-3. **Espectro do tubo a 30 kV.** É extrapolado de uma curva de 50 kV por um
-   modelo físico simplificado. O ideal é medir o espectro do tubo.
-4. **Comparação com o experimento.** A curva simulada precisa ser comparada
-   com padrões medidos na bancada (por exemplo `--mca-padrao`) antes de ser
-   usada para determinar espessuras.
-5. **Problemas conhecidos do código:** o programa termina com falha de
-   segmentação depois de gravar os resultados, e há sobreposição de 12.5 µm
-   entre volumes do detector (`window`/`solder` com `cover`). Nenhum dos dois
-   foi corrigido.
-
-## 5. Reprodutibilidade
+## 3. Reprodutibilidade
 
 | Item | Versão usada |
 |---|---|
@@ -122,22 +64,7 @@ repositório. As saídas da simulação (`output/`, `*.root`) não são
 versionadas, mas podem ser regeneradas com os comandos do
 [README_curva_atenuacao.md](README_curva_atenuacao.md).
 
-Para transparência adicional, os registros das conversas com a IA podem ser
-arquivados junto ao trabalho (por exemplo em `docs/ia/`) ou disponibilizados
-mediante pedido.
-
-## 6. Como citar o uso de IA
-
-Sugestão de texto para a seção de métodos ou de agradecimentos de trabalhos
-derivados deste código:
-
-> Partes do código de simulação e de análise (fonte do tubo de raios X,
-> macros de varredura e script de análise da curva de atenuação) foram
-> escritas com o auxílio do assistente de IA Claude (Anthropic). Todo o código
-> foi revisado, testado e validado pelo autor, que é responsável pelo
-> conteúdo. Detalhes em `CONTRIBUICAO_IA.md` no repositório do projeto.
-
-## 7. Créditos de terceiros
+## 4. Créditos de terceiros
 
 O uso de IA não substitui os créditos aos códigos de base. Veja a seção
 [Créditos do README](README.md#créditos): o exemplo `xray_fluorescence` do
